@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "150681499525",
+    "project_id": "lelohub-b7b68",
+    "storage_bucket": "lelohub-b7b68.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:150681499525:android:f3245654c5eaba7137f6ec",
+        "android_client_info": {
+          "package_name": "com.leloeduk.lelohub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9L-_WhHCWAqcBE__oNfrycTuI2J5ELrc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
