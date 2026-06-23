@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../../core/constants/app_string.dart';
+import '../../../../core/services/prefs_service.dart';
 import '../widgets/customer_onboarding.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -63,8 +64,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ),
       bottomSheet: isLastPage
           ? GestureDetector(
-              onTap: () {
-                context.go('/login');
+              onTap: () async {
+                await PrefsService.setOnboardingDone();
+                if (context.mounted) {
+                  context.go('/login');
+                }
               },
               child: Container(
                 height: 50,
