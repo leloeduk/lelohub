@@ -1,41 +1,33 @@
-import '../../domain/entities/post_entity.dart';
+import '../../domain/entities/post.dart';
 
 abstract class PostEvent {}
 
-class PostLoadRequested extends PostEvent {}
+class PostLoadEvent extends PostEvent {}
 
-class PostListUpdated extends PostEvent {
-  final List<PostEntity> posts;
-
-  PostListUpdated(this.posts);
-}
-
-class PostCreateRequested extends PostEvent {
+class PostAddEvent extends PostEvent {
   final String title;
   final String content;
   final String authorId;
   final String author;
+  final DateTime createAt;
+  final DateTime updateteAt;
 
-  PostCreateRequested(this.title, this.content, this.authorId, this.author);
+  PostAddEvent({
+    required this.title,
+    required this.content,
+    required this.authorId,
+    required this.author,
+    required this.createAt,
+    required this.updateteAt,
+  });
 }
 
-class PostUpdateRequested extends PostEvent {
-  final PostEntity post;
-  final String currentUserId;
-
-  PostUpdateRequested(this.post, this.currentUserId);
+class PostUpdateEvent extends PostEvent {
+  final Post post;
+  PostUpdateEvent(this.post);
 }
 
-class PostDeleteRequested extends PostEvent {
+class PostDeleteEvent extends PostEvent {
   final String postId;
-  final String currentUserId;
-
-  PostDeleteRequested(this.postId, this.currentUserId);
-}
-
-class PostLikeRequested extends PostEvent {
-  final String postId;
-  final String userId;
-
-  PostLikeRequested(this.postId, this.userId);
+  PostDeleteEvent(this.postId);
 }

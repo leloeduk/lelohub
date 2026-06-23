@@ -34,7 +34,7 @@ class _SplashPageState extends State<SplashPage> {
           }
 
           if (state is AuthUnauthenticatedState) {
-            context.go('/LoginWithGoogle');
+            context.go('/login');
           }
 
           if (state is AuthErrorState) {

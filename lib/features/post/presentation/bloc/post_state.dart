@@ -1,21 +1,19 @@
-import '../../domain/entities/post_entity.dart';
+import '../../domain/entities/post.dart';
 
 abstract class PostState {}
 
-class PostInitial extends PostState {}
+class PostInitialState extends PostState {}
 
-class PostLoading extends PostState {}
+class PostLoadingState extends PostState {}
 
-class PostLoaded extends PostState {
-  final List<PostEntity> posts;
-
-  PostLoaded(this.posts);
+class PostLoadedState extends PostState {
+  final List<Post> posts;
+  PostLoadedState(this.posts);
 }
 
-class PostActionSuccess extends PostState {}
+class PostActionSuccessState extends PostState {}
 
-class PostFailure extends PostState {
+class PostFailureState extends PostState {
   final String message;
-
-  PostFailure(this.message);
+  PostFailureState(this.message);
 }

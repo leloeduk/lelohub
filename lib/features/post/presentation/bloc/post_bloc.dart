@@ -1,107 +1,79 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../domain/entities/post_entity.dart';
+import '../../domain/entities/post.dart';
 import '../../domain/repositories/post_repository.dart';
 import 'post_event.dart';
 import 'post_state.dart';
 
 class PostBloc extends Bloc<PostEvent, PostState> {
   final PostRepository postRepository;
-  // Ecoute le flux des posts pour garder l'interface à jour.
-  StreamSubscription<List<PostEntity>>? _postsSubscription;
 
-  PostBloc(this.postRepository) : super(PostInitial()) {
-    on<PostLoadRequested>(_onLoadRequested);
-    on<PostListUpdated>(_onListUpdated);
-    on<PostCreateRequested>(_onCreateRequested);
-    on<PostUpdateRequested>(_onUpdateRequested);
-    on<PostDeleteRequested>(_onDeleteRequested);
-    on<PostLikeRequested>(_onLikeRequested);
+  PostBloc(this.postRepository) : super(PostInitialState()) {
+    on<PostLoadEvent>(onPostLoad);
+    on<PostAddEvent>(onPostAdd);
+    on<PostUpdateEvent>(onPostUpdate);
+    on<PostDeleteEvent>(onPostDelete);
   }
 
-  Future<void> _onLoadRequested(
-    PostLoadRequested event,
-    Emitter<PostState> emit,
-  ) async {
-    emit(PostLoading());
-    // Si une ancienne écoute existe, on la coupe avant d'en créer une nouvelle.
-    await _postsSubscription?.cancel();
-    _postsSubscription = postRepository.getAllPosts().listen(
-      (posts) => add(PostListUpdated(posts)),
-      onError: (error) => emit(PostFailure(error.toString())),
-    );
-  }
-
-  Future<void> _onListUpdated(
-    PostListUpdated event,
-    Emitter<PostState> emit,
-  ) async {
-    emit(PostLoaded(event.posts));
-  }
-
-  Future<void> _onCreateRequested(
-    PostCreateRequested event,
-    Emitter<PostState> emit,
-  ) async {
-    emit(PostLoading());
+  // Chargement des posts
+  Future<void> onPostLoad(PostLoadEvent event, Emitter<PostState> emit) async {
+    emit(PostLoadingState());
     try {
-      final post = PostEntity(
-        id: '',
+      final posts = await postRepository.getPosts();
+      emit(PostLoadedState(posts));
+    } catch (e) {
+      emit(PostFailureState(e.toString()));
+    }
+  }
+
+  // Ajout d'un post
+  Future<void> onPostAdd(PostAddEvent event, Emitter<PostState> emit) async {
+    emit(PostLoadingState());
+    try {
+      final Post newPost = Post(
+        id: "",
         title: event.title,
         content: event.content,
         authorId: event.authorId,
         author: event.author,
-        createdAt: DateTime.now(),
+        createAt: event.createAt,
+        updateAt: event.updateteAt,
       );
-      await postRepository.createPost(post);
-      emit(PostActionSuccess());
+      await postRepository.addPost(newPost);
+      emit(PostActionSuccessState());
+      // Recharge la liste après l'ajout
+      add(PostLoadEvent());
     } catch (e) {
-      emit(PostFailure(e.toString()));
+      emit(PostFailureState(e.toString()));
     }
   }
 
-  Future<void> _onUpdateRequested(
-    PostUpdateRequested event,
+  // Mise à jour d'un post
+  Future<void> onPostUpdate(
+    PostUpdateEvent event,
     Emitter<PostState> emit,
   ) async {
-    emit(PostLoading());
+    emit(PostLoadingState());
     try {
-      await postRepository.updatePost(event.post, event.currentUserId);
-      emit(PostActionSuccess());
+      await postRepository.updatePost(event.post);
+      emit(PostActionSuccessState());
+      add(PostLoadEvent());
     } catch (e) {
-      emit(PostFailure(e.toString()));
+      emit(PostFailureState(e.toString()));
     }
   }
 
-  Future<void> _onDeleteRequested(
-    PostDeleteRequested event,
+  // Suppression d'un post
+  Future<void> onPostDelete(
+    PostDeleteEvent event,
     Emitter<PostState> emit,
   ) async {
-    emit(PostLoading());
+    emit(PostLoadingState());
     try {
-      await postRepository.deletePost(event.postId, event.currentUserId);
-      emit(PostActionSuccess());
+      await postRepository.deletePost(event.postId);
+      emit(PostActionSuccessState());
+      add(PostLoadEvent());
     } catch (e) {
-      emit(PostFailure(e.toString()));
+      emit(PostFailureState(e.toString()));
     }
-  }
-
-  Future<void> _onLikeRequested(
-    PostLikeRequested event,
-    Emitter<PostState> emit,
-  ) async {
-    try {
-      await postRepository.likePost(event.postId, event.userId);
-    } catch (e) {
-      emit(PostFailure(e.toString()));
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    await _postsSubscription?.cancel();
-    return super.close();
   }
 }

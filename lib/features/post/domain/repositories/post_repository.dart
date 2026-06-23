@@ -1,9 +1,12 @@
-import '../entities/post_entity.dart';
+import '../entities/post.dart';
 
 abstract class PostRepository {
-  Stream<List<PostEntity>> getAllPosts();
-  Future<void> createPost(PostEntity post);
-  Future<void> updatePost(PostEntity post, String currentUserId);
-  Future<void> deletePost(String postId, String currentUserId);
-  Future<void> likePost(String postId, String userId);
+  //create
+  Future<void> addPost(Post post);
+  //Read
+  Future<List<Post>> getPosts();
+  //update
+  Future<void> updatePost(Post post);
+  //delete
+  Future<void> deletePost(String postId);
 }

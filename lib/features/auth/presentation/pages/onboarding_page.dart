@@ -64,7 +64,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       bottomSheet: isLastPage
           ? GestureDetector(
               onTap: () {
-                context.go('/loginWithGoogle');
+                context.go('/login');
               },
               child: Container(
                 height: 50,

@@ -1,52 +1,46 @@
-import '../../domain/entities/post_entity.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class PostModel extends PostEntity {
+import '../../domain/entities/post.dart';
+
+class PostModel extends Post {
   PostModel({
     required super.id,
     required super.title,
-    required super.content,
     required super.authorId,
     required super.author,
-    required super.createdAt,
-    super.updatedAt,
-    super.likes,
-    super.likedBy,
-    super.imageUrl,
+    required super.content,
+    required super.createAt,
+    required super.updateAt,
   });
 
-  factory PostModel.fromJson(Map<String, dynamic> json) {
-    final likedByData = json['likedBy'];
+  // Convertir un document Firestore en PostModel
+  factory PostModel.fromDocument(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
     return PostModel(
-      id: json['id'] ?? '',
-      title: json['title'] ?? '',
-      content: json['content'] ?? '',
-      authorId: json['authorId'] ?? '',
-      author: json['author'] ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+      id: doc.id,
+      title: data['title'] ?? '',
+      authorId: data['authorId'] ?? '',
+      author: data['author'] ?? '',
+      content: data['content'] ?? '',
+      createAt: data['createAt'] != null
+          ? (data['createAt'] as Timestamp).toDate()
           : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
-      likes: json['likes'] ?? 0,
-      likedBy: likedByData is List
-          ? List<String>.from(likedByData.map((item) => item.toString()))
-          : [],
-      imageUrl: json['imageUrl'] ?? '',
+      updateAt: data['updateAt'] != null
+          ? (data['updateAt'] as Timestamp).toDate()
+          : DateTime.now(),
     );
   }
 
+  // Convertir un PostModel vers un json pour Firestore
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'title': title,
-      'content': content,
       'authorId': authorId,
       'author': author,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt?.toIso8601String(),
-      'likes': likes,
-      'likedBy': likedBy,
-      'imageUrl': imageUrl,
+      'content': content,
+      'createAt': createAt,
+      'updateAt': updateAt,
     };
   }
 }

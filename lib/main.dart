@@ -5,6 +5,12 @@ import 'package:lelohub/core/router/app_router.dart';
 import 'package:lelohub/features/auth/data/services/firebase_auth_service.dart';
 import 'package:lelohub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
+import 'features/post/data/repositories/post_repository_impl.dart';
+import 'features/post/data/services/post_firebase_service.dart';
+import 'features/post/presentation/bloc/post_bloc.dart';
+import 'features/user/data/repositories/user_app_repository_impl.dart';
+import 'features/user/data/services/user_app_firebase_service.dart';
+import 'features/user/presentation/bloc/user_app_bloc.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -18,8 +24,14 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authRepositoryImpl = AuthRepositoryImpl(FirebaseAuthService());
+    final userAppRepositoryImpl = UserRepositoryImpl(UserFirestoreService());
+    final postRepositoryImpl = PostRepositoryImpl(PostFirebaseService());
     return MultiBlocProvider(
-      providers: [BlocProvider(create: (_) => AuthBloc(authRepositoryImpl))],
+      providers: [
+        BlocProvider(create: (_) => AuthBloc(authRepositoryImpl)),
+        BlocProvider(create: (_) => PostBloc(postRepositoryImpl)),
+        BlocProvider(create: (_) => UserAppBloc(userAppRepositoryImpl)),
+      ],
       child: MaterialApp.router(
         title: "lelohub",
         theme: ThemeData(

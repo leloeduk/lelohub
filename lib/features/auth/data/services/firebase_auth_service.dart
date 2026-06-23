@@ -1,91 +1,87 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-
-import '../../domain/entities/auth_user.dart';
+import 'package:lelohub/features/auth/data/models/auth_user_model.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth firebaseAuth = FirebaseAuth.instance;
+  final collection = FirebaseFirestore.instance.collection("users");
   final GoogleSignIn googleSignIn = GoogleSignIn();
+  Future<AuthUserModel?> currentUser() async {
+    final firebaseUser = firebaseAuth.currentUser;
+    if (firebaseUser == null) return null;
 
-  // GET USER
-  User? getUser() {
-    return firebaseAuth.currentUser;
+    return getOrCreateUser(firebaseUser as AuthUserModel);
   }
 
-  // SIGN IN EMAIL
-  Future<AuthUser?> signIn(String email, String password) async {
-    try {
-      final credential = await firebaseAuth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+  Future<AuthUserModel> getOrCreateUser(AuthUserModel firebaseUser) async {
+    final docRef = collection.doc(firebaseUser.userId);
+    final doc = await docRef.get();
 
-      final user = credential.user;
-
-      if (user == null) return null;
-
-      return AuthUser(
-        id: user.uid,
-        email: user.email ?? '',
-        name: user.displayName ?? '',
-        imageUrl: user.photoURL ?? '',
-      );
-    } catch (e) {
-      throw Exception('Failed to sign in: $e');
+    if (doc.exists && doc.data() != null) {
+      return AuthUserModel.fromJson(firebaseUser.userId, doc.data()!);
     }
+    final newUser = AuthUserModel(
+      userId: firebaseUser.userId,
+      name: firebaseUser.name,
+      email: firebaseUser.email,
+      role: 'visitor',
+      imageUrl: firebaseUser.imageUrl,
+    );
+
+    await docRef.set(newUser.toJson());
+    return newUser;
   }
 
-  // SIGN UP EMAIL
-  Future<void> signUp(String email, String password, String name) async {
-    try {
-      final credential = await firebaseAuth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+  Future<AuthUserModel?> updateUserRole(String role) async {
+    final firebaseUser = firebaseAuth.currentUser;
+    if (firebaseUser == null) return null;
 
-      await credential.user?.updateDisplayName(name);
-    } catch (e) {
-      throw Exception('Failed to sign up: $e');
-    }
+    final docRef = collection.doc(firebaseUser.uid);
+    final existing = await docRef.get();
+    final current = existing.data() ?? <String, dynamic>{};
+
+    final updatedUser = AuthUserModel(
+      userId: firebaseUser.uid,
+      name: current['name'] ?? firebaseUser.displayName ?? 'visitor',
+      email: current['email'] ?? firebaseUser.email ?? '',
+      role: role,
+      imageUrl: current['imageUrl'] ?? firebaseUser.photoURL,
+    );
+
+    await docRef.set(updatedUser.toJson());
+    return updatedUser;
   }
 
   // GOOGLE SIGN IN
-  Future<AuthUser?> signInWithGoogle() async {
-    try {
-      UserCredential credential;
+  Future<AuthUserModel?> signInWithGoogle() async {
+    UserCredential result;
 
-      if (kIsWeb) {
-        GoogleAuthProvider googleProvider = GoogleAuthProvider();
-        credential = await firebaseAuth.signInWithPopup(googleProvider);
-      } else {
-        final googleUser = await googleSignIn.signIn();
+    if (kIsWeb) {
+      // Web
+      final googleProvider = GoogleAuthProvider();
 
-        if (googleUser == null) return null;
+      result = await firebaseAuth.signInWithPopup(googleProvider);
+    } else {
+      // Android / iOS
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) return null;
 
-        final googleAuth = await googleUser.authentication;
+      final googleAuth = await googleUser.authentication;
 
-        final authCredential = GoogleAuthProvider.credential(
-          accessToken: googleAuth.accessToken,
-          idToken: googleAuth.idToken,
-        );
-
-        credential = await firebaseAuth.signInWithCredential(authCredential);
-      }
-
-      final user = credential.user;
-
-      if (user == null) return null;
-
-      return AuthUser(
-        id: user.uid,
-        email: user.email ?? '',
-        name: user.displayName ?? '',
-        imageUrl: user.photoURL ?? '',
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
       );
-    } catch (e) {
-      throw Exception('Failed to sign in with Google: $e');
+
+      result = await firebaseAuth.signInWithCredential(credential);
     }
+
+    final firebaseUser = result.user;
+    if (firebaseUser == null) return null;
+
+    return getOrCreateUser(firebaseUser as AuthUserModel);
   }
 
   // SIGN OUT

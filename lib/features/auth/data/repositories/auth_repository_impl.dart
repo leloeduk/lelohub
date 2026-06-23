@@ -8,37 +8,21 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this.firebaseAuthServices);
 
   @override
-  Future<AuthUser?> getCurrentUser() async {
-    final user = firebaseAuthServices.getUser();
-
-    if (user != null) {
-      return AuthUser(
-        id: user.uid,
-        email: user.email ?? '',
-        name: user.displayName ?? '',
-        imageUrl: user.photoURL ?? '',
-      );
-    }
-    return null;
-  }
-
-  @override
-  Future<AuthUser?> signIn(String email, String password) async {
-    return await firebaseAuthServices.signIn(email, password);
-  }
-
-  @override
-  Future<void> signUp(String email, String password, String name) async {
-    await firebaseAuthServices.signUp(email, password, name);
-  }
-
-  @override
   Future<AuthUser?> signInWithGoogle() async {
     return await firebaseAuthServices.signInWithGoogle();
   }
 
   @override
+  Future<AuthUser?> updateUserRole(String role) =>
+      firebaseAuthServices.updateUserRole(role);
+  @override
   Future<void> signOut() async {
     await firebaseAuthServices.signOut();
+  }
+
+  @override
+  Future<AuthUser?> currentUser() async {
+    await firebaseAuthServices.currentUser();
+    return null;
   }
 }

@@ -1,62 +1,83 @@
+// lib/features/auth/presentation/pages/home_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../post/presentation/bloc/post_bloc.dart';
+import '../../../post/presentation/bloc/post_event.dart';
+import '../../../post/presentation/bloc/post_state.dart';
+import '../../../post/presentation/widgets/post_card.dart';
+import '../../../user/presentation/pages/profile.dart';
 
-import '../bloc/auth_bloc.dart';
-import '../bloc/auth_event.dart';
-import '../bloc/auth_state.dart';
-
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0; // 0 = fil, 1 = profil
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<PostBloc>().add(PostLoadEvent());
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Home"),
+        title: const Text('LeLoHub'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.add_box_outlined),
             onPressed: () {
-              context.read<AuthBloc>().add(AuthSignOutEvent());
+              context.go('/create-post');
             },
           ),
         ],
       ),
-      body: BlocBuilder<AuthBloc, AuthState>(
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _buildFeed(),
+          const ProfilePage(), // onglet profil (profil de l'utilisateur connecté)
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Fil'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeed() {
+    return RefreshIndicator(
+      onRefresh: () async => context.read<PostBloc>().add(PostLoadEvent()),
+      child: BlocBuilder<PostBloc, PostState>(
         builder: (context, state) {
-          if (state is AuthAuthenticatedState) {
-            final user = state.user;
-
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundImage: user.imageUrl.isNotEmpty
-                        ? NetworkImage(user.imageUrl)
-                        : null,
-                    child: user.imageUrl.isEmpty
-                        ? const Icon(Icons.person)
-                        : null,
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  Text(
-                    "Nom : ${user.name}",
-                    style: const TextStyle(fontSize: 18),
-                  ),
-
-                  Text("Email : ${user.email}"),
-
-                  Text("ID : ${user.id}"),
-                ],
-              ),
+          if (state is PostLoadingState) {
+            return const Center(child: CircularProgressIndicator());
+          } else if (state is PostLoadedState) {
+            if (state.posts.isEmpty) {
+              return const Center(child: Text('Aucun post. Créez-en un !'));
+            }
+            return ListView.builder(
+              itemCount: state.posts.length,
+              itemBuilder: (context, index) {
+                final post = state.posts[index];
+                return PostCard(post: post);
+              },
             );
+          } else if (state is PostFailureState) {
+            return Center(child: Text('Erreur : ${state.message}'));
           }
-
-          return const Center(child: CircularProgressIndicator());
+          return const SizedBox();
         },
       ),
     );

@@ -1,156 +1,173 @@
+// lib/features/post/presentation/widgets/post_card.dart
 import 'package:flutter/material.dart';
-
-import '../../domain/entities/post_entity.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../domain/entities/post.dart';
+import '../bloc/post_bloc.dart';
+import '../bloc/post_event.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 
 class PostCard extends StatelessWidget {
-  final PostEntity post;
-  final String currentUserId;
-  final Function(PostEntity) onEdit;
-  final Function(String) onDelete;
-  final Function(String) onLike;
-  final bool isAuthor;
-
-  const PostCard({
-    super.key,
-    required this.post,
-    required this.currentUserId,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onLike,
-    required this.isAuthor,
-  });
+  final Post post;
+  const PostCard({super.key, required this.post});
 
   @override
   Widget build(BuildContext context) {
-    final hasLiked = post.likedBy.contains(currentUserId);
+    final authState = context.read<AuthBloc>().state;
+    final isAuthor =
+        (authState is AuthAuthenticatedState &&
+        authState.user.id == post.authorId);
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (post.imageUrl.isNotEmpty)
-            ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(8),
-                topRight: Radius.circular(8),
-              ),
-              child: Image.network(
-                post.imageUrl,
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 200,
-                    color: Colors.grey[300],
-                    child: const Icon(Icons.image_not_supported),
-                  );
-                },
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Ligne auteur (cliquable vers son profil)
+            GestureDetector(
+              onTap: () => context.push('/profile/${post.authorId}'),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 18,
+                    child: Icon(Icons.person, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          post.author,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          _formatDate(post.createAt),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 10),
+            Container(
+              height: 120,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.red,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            // Contenu
+            Text(post.content, style: const TextStyle(fontSize: 15)),
+            const SizedBox(height: 8),
+            // Boutons actions (like/commentaire non implémentés ici)
+            Row(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            post.title,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(Icons.person, size: 14),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  post.author,
-                                  style: const TextStyle(fontSize: 12),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.deepPurple.shade50,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            hasLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                            size: 16,
-                            color: hasLiked ? Colors.blue : Colors.grey,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            post.likes.toString(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                IconButton(
+                  icon: const Icon(Icons.favorite_border),
+                  onPressed: () {},
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.zero,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  post.content,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                const SizedBox(width: 16),
+                IconButton(
+                  icon: const Icon(Icons.comment_outlined),
+                  onPressed: () {},
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.zero,
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton.icon(
-                      onPressed: hasLiked ? null : () => onLike(post.id),
-                      icon: Icon(
-                        hasLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                        size: 18,
-                      ),
-                      label: Text(hasLiked ? 'Aimé' : 'J\'aime'),
-                    ),
-                    if (isAuthor)
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit, size: 20),
-                            onPressed: () => onEdit(post),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete, size: 20),
-                            onPressed: () => onDelete(post.id),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
+                const Spacer(),
+                if (isAuthor) ...[
+                  IconButton(
+                    icon: const Icon(Icons.edit, size: 20),
+                    onPressed: () => _editPost(context),
+                    constraints: const BoxConstraints(),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                    onPressed: () => _deletePost(context),
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+    if (diff.inDays > 0) return 'il y a ${diff.inDays}j';
+    if (diff.inHours > 0) return 'il y a ${diff.inHours}h';
+    if (diff.inMinutes > 0) return 'il y a ${diff.inMinutes}min';
+    return 'à l\'instant';
+  }
+
+  void _editPost(BuildContext context) {
+    // Ouvre une boîte de dialogue simple pour modifier le contenu
+    final controller = TextEditingController(text: post.content);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Modifier le post'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Nouveau contenu'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () {
+              final updatedPost = post.copyWith(
+                content: controller.text.trim(),
+                updateAt: DateTime.now(),
+              );
+              context.read<PostBloc>().add(PostUpdateEvent(updatedPost));
+              Navigator.pop(ctx);
+            },
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deletePost(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supprimer le post'),
+        content: const Text('Voulez-vous vraiment supprimer ce post ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () {
+              context.read<PostBloc>().add(PostDeleteEvent(post.id));
+              Navigator.pop(ctx);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Supprimer'),
           ),
         ],
       ),
